@@ -1,0 +1,13 @@
+.env
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.DS_Store
+live.db
+test.db
+app/static/audio/
+# 3D 模型的作者不允许再配布,不放进 Git(没有时自动用 pixiv 的示例模型 hana.vrm)
+app/static/models/custom/host.vrm
