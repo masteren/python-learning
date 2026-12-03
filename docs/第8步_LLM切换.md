@@ -2,7 +2,7 @@
 
 改的文件：`app/llm.py`　TODO：(8-a)〜(8-b)
 
-## 8.0 想做到的事：OpenAI 和 Claude 可以随时互换
+## 8.0 想做到的事：AI 主播不需要知道用的是哪家的 LLM
 
 AI 主播（`ai_host.py`）只依赖这一个约定：
 
@@ -12,21 +12,25 @@ raw = await llm.complete(system, messages)   # 传入提示词和对话 → 返�
 
 这个约定写成了 `LLMProvider`（`Protocol`）。只要有 `name`、`complete`、`aclose`，不管是哪家公司的 API 都可以用。
 
-两家公司的区别**只有「请求的格式」和「回答的取法」**，所以全部关在 `llm.py` 里面。提示词、JSON 解析、降级都在 `ai_host.py` 里共用。
+各家 API 的区别**只有「请求的格式」和「回答的取法」**，所以全部关在 `llm.py` 里面。提示词、JSON 解析、降级都在 `ai_host.py` 里。
+
+现在只实现了一个 `OpenAILLM`。以后要换别家（比如 Gemini），只需要**多写一个类，再改一下 `build_llm()`**，`ai_host.py` 一行都不用动。
+
+> 原项目以前也接过 Anthropic（Claude），但实际一直只用 OpenAI，Claude 那条路从来没用真实密钥验证过，所以后来删掉了（原项目 `docs/learning/29-remove-anthropic.md`）。删的时候 `ai_host.py` 一行都没改——这正好证明了 Provider 结构的好处。
 
 > 语音（`tts.py`）也是同样的结构：`VoicevoxTTS` 和 `NullTTS`（不出声）。
 
 ## 8.1 (8-a) OpenAI 的请求
 
-先读一下已经写好的 `AnthropicLLM.complete`，再对比：
+OpenAI 的 Chat Completions API 要这样发：
 
-| | Anthropic（Claude） | OpenAI |
-|---|---|---|
-| URL | `/v1/messages` | `{base_url}/chat/completions` |
-| 密钥 | `x-api-key` 头 | `Authorization: Bearer` 头 |
-| system 提示词 | 单独的 `system` 字段 | 放进 `messages` 的**第一条**（role=system） |
-| 强制 JSON | 只靠提示词 | `response_format: {"type": "json_object"}` |
-| 取回答 | `content` 里 type=text 的块拼起来 | `choices[0].message.content` |
+| | 写法 |
+|---|---|
+| URL | `{base_url}/chat/completions`（POST） |
+| 密钥 | `Authorization: Bearer <key>` 头 |
+| system 提示词 | 放进 `messages` 的**第一条**（`{"role": "system", ...}`），后面接对话历史 |
+| 强制 JSON | `response_format: {"type": "json_object"}`（提示词里也要求了 JSON） |
+| 取回答 | `choices[0].message.content` |
 
 - `res.raise_for_status()`：4xx/5xx 时抛异常 → 第7步的 (7-g) 接住 → 规则回答
 - `base_url` 可以改：兼容 OpenAI 格式的其他服务，只改 URL 就能用
@@ -37,10 +41,9 @@ raw = await llm.complete(system, messages)   # 传入提示词和对话 → 返�
 ## 8.2 (8-b) 选哪个
 
 ```
-LLM_PROVIDER=none      → 不用（规则回答）
-LLM_PROVIDER=anthropic → 有 ANTHROPIC_API_KEY 就用 Claude
-LLM_PROVIDER=openai    → 有 OPENAI_API_KEY 就用 OpenAI
-LLM_PROVIDER=auto      → 有哪个用哪个，两个都有就用 Anthropic
+LLM_PROVIDER=none          → 不用（规则回答）
+LLM_PROVIDER=auto / openai → 有 OPENAI_API_KEY 就用 OpenAI，没有就不用
+LLM_PROVIDER=其他（比如 anthropic）→ 记一条警告日志，不用 LLM
 ```
 
 没有密钥就返回 `None` → AI 主播用规则回答。**没有密钥也能运行**，这一点很重要（演示的时候、在别的电脑上 clone 下来的时候都能跑）。
@@ -79,18 +82,23 @@ OPENAI_API_KEY=sk-...
 | 连接池 | コネクションプール | connection pool |
 | 模拟 | モック | mock |
 | 依赖倒置 | 依存性逆転（いぞんせいぎゃくてん） | dependency inversion |
+| 替换实现 | 実装の差し替え（じっそうのさしかえ） | swapping implementations |
+| 删掉不用的代码 | デッドコードの削除（さくじょ） | dead code removal |
 
 ## 发表或面试用的日语
 
-> LLM は Provider の形にして、OpenAI と Claude を設定だけで切り替えられるようにしています。違いはリクエストの形と返答の取り出し方だけなので、そこを1つのファイルに閉じ込めました。
+> LLM は Provider の形にしていて、AI ホストは「プロンプトを渡すと文字列が返る」というインターフェースにだけ依存しています。API ごとの違いはリクエストの形と返答の取り出し方だけなので、そこを1つのファイルに閉じ込めました。
+
+> 以前は Claude にも対応していましたが、実キーで検証していなかったので削除しました。呼び出し側はインターフェースにだけ依存しているので、必要になれば実装クラスを1つ追加するだけで差し替えられます。
 
 > API キーがなくてもルール応答で動くので、デモや別の PC でもすぐに動かせます。テストでは HTTP をモックしているので、費用はかかりません。
 
 ## 自测问题
 
-1. `ai_host.py` 为什么不知道自己用的是 OpenAI 还是 Claude？这样有什么好处？
-2. OpenAI 和 Anthropic 的请求有哪些不同？
-3. 测试为什么不需要 API 密钥？
+1. `ai_host.py` 为什么不知道自己用的是哪家的 LLM？这样有什么好处？
+2. 以后如果要支持 Gemini，需要改哪几个地方？`ai_host.py` 要改吗？
+3. `LLM_PROVIDER=anthropic` 现在会发生什么？AI 主播还会回答吗？
+4. 测试为什么不需要 API 密钥？
 
 ---
 

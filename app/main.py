@@ -21,13 +21,13 @@ from .bot import bot, bot_http
 from .config import settings
 from .database import SessionLocal
 from .migrate import run_migrations
-from .models import Comment
+from .models import Comment  # noqa: F401  (6-d 用到)
 from .queries import recent_comments
 from .ratelimit import SlidingWindowLimiter
 from . import security
 from .seed import seed_products
-from .routers import admin, auth, cart, orders, products
-from .routers.auth import extract_token, resolve_session
+from .routers import admin, auth, cart, orders, products  # noqa: F401  (1-c 用到)
+from .routers.auth import extract_token, resolve_session  # noqa: F401  (6-d 用到)
 from .tts import tts
 from .ws import manager
 
@@ -38,7 +38,6 @@ logging.basicConfig(
 logger = logging.getLogger("app")
 
 comment_limiter = SlidingWindowLimiter(settings.comment_rate_limit, settings.comment_rate_window)
-
 
 
 @asynccontextmanager

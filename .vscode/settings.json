@@ -1,0 +1,17 @@
+{
+  "python.defaultInterpreterPath": "${workspaceFolder}/venv/bin/python",
+  "python.terminal.activateEnvironment": true,
+
+  // 挖空 TODO 之后必然出现的提示:「导入了没用」(F401)、「赋值了没用」(F841)、
+  // 占位 return 后面执行不到的代码里的「未定义名称」(F821)。
+  // 做完 TODO 就会消失,所以先降成蓝色的 Information,不再显示成红色 Error。
+  // 其它规则(风格、语法)保持原样。命令行 `flake8 app tests` 照样会全部列出。
+  "flake8.severity": {
+    "F401": "Information",
+    "F841": "Information",
+    "F821": "Information",
+    "E": "Error",
+    "W": "Warning",
+    "F": "Error"
+  }
+}

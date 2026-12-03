@@ -3,8 +3,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..database import get_db
-from ..models import Product
-from ..queries import list_active_products
+from ..models import Product  # noqa: F401  (2-c 用到)
+from ..queries import list_active_products  # noqa: F401  (2-b 用到)
 from ..schemas import ProductOut
 
 router = APIRouter(prefix="/api/products", tags=["products"])

@@ -12,7 +12,9 @@ async def test_list_returns_active_products_in_id_order(client):
 
 async def test_inactive_product_is_hidden(client):
     async with SessionLocal() as db:
-        (await db.get(Product, 1)).is_active = False
+        p = await db.get(Product, 1)
+        assert p is not None
+        p.is_active = False
         await db.commit()
     ids = [p["id"] for p in (await client.get("/api/products")).json()]
     assert 1 not in ids

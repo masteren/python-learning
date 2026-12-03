@@ -18,9 +18,9 @@
   (感情を声の速さ・高さにどう反映するかは各 TTS Provider が決める。tts.py を参照)
 """
 import asyncio
-import json
+import json  # noqa: F401  (7-d 用到)
 import logging
-import random
+import random  # noqa: F401  (7-a, 7-c 用到)
 import re
 import secrets
 import time
@@ -96,15 +96,16 @@ def parse_llm_reply(raw: str, product_ids: "set[int]") -> "Optional[tuple[str, O
     # if not isinstance(j, dict) or not isinstance(j.get("reply"), str) or not j["reply"].strip():
     #     return None
     return None  # ← 占位:做完 TODO 后删掉
-    reply = j["reply"].strip()
+    reply = j["reply"].strip()  # type: ignore[name-defined]  # noqa: F821  (7-d 用到)
     # 英語などは同じ内容でも日本語より文字数が多くなるので、上限を広げる(U+2E80 以降は漢字・かな・ハングル)
     wide_script = any(ord(c) >= 0x2E80 for c in reply)
     hard_limit = settings.reply_max_chars * (2 if wide_script else 4)
     if len(reply) > hard_limit:
         reply = reply[:hard_limit].rstrip() + "…"
-    pid = j.get("product_id")
+    pid = j.get("product_id")  # type: ignore[name-defined]  # noqa: F821  (7-d 用到)
     product_id = pid if isinstance(pid, int) and not isinstance(pid, bool) and pid in product_ids else None
-    emotion = j.get("emotion") if j.get("emotion") in EMOTIONS else "normal"
+    # ↓ j 在 (7-d) 里定义
+    emotion = j["emotion"] if j.get("emotion") in EMOTIONS else "normal"  # type: ignore[name-defined]  # noqa: F821
     return reply, product_id, emotion
 
 
@@ -239,7 +240,7 @@ class AIHost:
 
     async def _worker(self) -> None:
         while True:
-            item = await self.queue.get()
+            item = await self.queue.get()  # noqa: F841  (7-c 用到)
             # TODO: (7-c) 离上次回答不到 reply_min_interval 秒就先等;生成+发言放进 try,出错只记日志、不让循环停下
             # wait = settings.reply_min_interval - (time.time() - self.last_reply_at)
             # if wait > 0:
@@ -348,7 +349,7 @@ class AIHost:
             #     # 縮退:タイムアウト・レート制限・通信障害 → ルール応答。配信は止めない
             #     logger.warning("LLM の呼び出しに失敗したため、ルール応答に切り替えます: %s", e)
             #     return fallback()
-            raw = await self.llm.complete(system, attempt)  # ← 占位:做完 TODO 后删掉
+            raw = await self.llm.complete(system, attempt)  # type: ignore[union-attr]  # ← 占位:做完 TODO 后删掉
 
             parsed = parse_llm_reply(raw, {p.id for p in products})
             if parsed is None:

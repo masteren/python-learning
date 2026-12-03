@@ -11,7 +11,7 @@
 
 ```bash
 cd ~/Projects/python-learning
-python3.12 -m venv venv
+python3.13 -m venv venv         # 3.12 以上都可以；用 `ls /opt/homebrew/bin/python3*` 看看自己有哪个
 source venv/bin/activate          # Windows: venv\Scripts\activate
 pip install -r requirements-dev.txt
 cp .env.example .env              # 练习用设置：SQLite、不用 LLM、不用 VOICEVOX
@@ -51,6 +51,8 @@ uvicorn app.main:app --reload
 
 `# ` 开头的是答案代码；`# # ` 开头的（取消注释后还剩一个 `#`）是原项目里的说明注释，保留就行。
 
+行尾的 `# noqa: F401  (2-b 用到)` 这类注释：答案还没取消注释时，import 进来的东西「没被用到」，编辑器会提示。`noqa` 让 flake8 先别提示这一行，括号里写的是哪个 TODO 会用到它。做完那个 TODO 后，删掉也行，留着也行。
+
 ## 4. 学习路线
 
 按 1 → 8 的顺序做。用 VS Code 搜 `TODO: (` 可以看到全部 32 个。
@@ -77,12 +79,12 @@ uvicorn app.main:app --reload
 | 5 | 5-a〜5-d | routers/orders.py | `pytest tests/test_checkout.py` |
 | 6 | 6-a〜6-d | ratelimit.py, ws.py, main.py | `pytest tests/test_ratelimit.py tests/test_history.py tests/test_auth.py` |
 | 7 | 7-a〜7-g | ai_host.py | `pytest tests/test_ai_host.py` |
-| 8 | 8-a〜8-b | llm.py | `pytest`（全部 193 个通过 = 学完） |
+| 8 | 8-a〜8-b | llm.py | `pytest`（全部 191 个通过 = 学完） |
 
 全部测试一起跑时失败数的变化（按顺序做的话）：
 
 ```
-骨架 73 → 第1步 70 → 第2步 64 → 第3步 44 → 第4步 40 → 第5步 36 → 第6步 29 → 第7步 12 → 第8步 0
+骨架 71 → 第1步 68 → 第2步 63 → 第3步 43 → 第4步 39 → 第5步 35 → 第6步 28 → 第7步 11 → 第8步 0
 ```
 
 ## 5. 没有挖空的部分

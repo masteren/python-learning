@@ -42,7 +42,7 @@ class ConnectionManager:
         """全員に同時に配信する。送れない・時間がかかりすぎる(固まった)接続は外し、ほかの人を待たせない"""
         if message.get("type") in TIMED_TYPES and "ts" not in message:
             message = {**message, "ts": iso_utc(now_utc())}
-        data = json.dumps(message, ensure_ascii=False)
+        data = json.dumps(message, ensure_ascii=False)  # noqa: F841  (6-c 用到)
         conns = list(self.connections)
         if not conns:
             return

@@ -22,11 +22,11 @@ import asyncio
 import hashlib
 import secrets
 from datetime import timedelta
-from typing import Optional, Tuple
+from typing import Optional, Tuple, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import delete, select, update
+from sqlalchemy import CursorResult, delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -56,7 +56,7 @@ register_limiter = SlidingWindowLimiter(settings.register_limit, settings.regist
 def hash_password(password: str, iterations: Optional[int] = None) -> str:
     """形式: pbkdf2_sha256$反復回数$ソルト(hex)$ハッシュ(hex)
     反復回数をハッシュと一緒に保存する → 将来回数を増やしても、古いハッシュを検証できる"""
-    n = iterations or settings.password_iterations
+    n = iterations or settings.password_iterations  # noqa: F841  (3-a 用到)
     # TODO: (3-a) 生成随机的盐(16 字节),用 PBKDF2 算哈希,拼成「算法$次数$盐$哈希」
     # salt = secrets.token_bytes(16)
     # dk = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, n)
@@ -127,10 +127,10 @@ async def resolve_session(raw: str, db: Optional[AsyncSession] = None) -> Option
     # )
     return None  # ← 占位:做完 TODO 后删掉
     if db is not None:
-        row = (await db.execute(stmt)).first()
+        row = (await db.execute(stmt)).first()  # type: ignore[name-defined]  # noqa: F821  (3-d 用到)
     else:
         async with SessionLocal() as session:
-            row = (await session.execute(stmt)).first()
+            row = (await session.execute(stmt)).first()  # type: ignore[name-defined]  # noqa: F821  (3-d 用到)
     return (row[0], row[1]) if row else None
 
 
@@ -201,8 +201,7 @@ async def _authenticate(body: AuthIn, request: Request, db: AsyncSession) -> Use
     user = row.scalar_one_or_none()
     # ハッシュ計算は CPU を数十ms 使う。イベントループ上で直接実行すると、その間ほかの全リクエストと
     # WebSocket の配信が止まるので、別スレッドで実行する
-    ok = bool(user) and await asyncio.to_thread(verify_password, body.password, user.password_hash)
-    if not ok:
+    if user is None or not await asyncio.to_thread(verify_password, body.password, user.password_hash):
         login_limiter.hit(key)
         raise HTTPException(401, "ユーザー名またはパスワードが正しくありません")
     login_limiter.reset(key)
@@ -311,12 +310,13 @@ async def me(request: Request, response: Response,
     user, sess = ctx
     username, csrf, sess_id = user.username, sess.csrf_token, sess.id
     now, ttl = now_utc(), timedelta(hours=settings.session_ttl_hours)
-    extended = await db.execute(
+    # UPDATE の結果は実際には CursorResult(rowcount を持つ)。型ヒント上は Result なので cast で伝える
+    extended = cast(CursorResult, await db.execute(
         update(AuthSession)
         .where(AuthSession.id == sess_id, AuthSession.expires_at < now + ttl / 2)   # 判定は SQL 側で(SQLite の時刻は時差情報を持たない)
         .values(expires_at=now + ttl)
         .execution_options(synchronize_session=False)
-    )
+    ))
     if extended.rowcount:
         await db.commit()
         raw, via = extract_token(request.headers, request.cookies)

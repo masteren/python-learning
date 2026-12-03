@@ -1,7 +1,7 @@
 """カートの API(ログインしたユーザーごと)"""
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import case, delete, select, update
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import case, delete, select, update  # noqa: F401  (4-b, 4-c 用到)
+from sqlalchemy.exc import IntegrityError  # noqa: F401  (4-b 用到)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..database import get_db
