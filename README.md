@@ -68,7 +68,7 @@ uvicorn app.main:app --reload
 | 7 | [AI 主播](docs/第7步_AI主播.md) | `asyncio.Queue`、后台任务、正则表达式、`json` | 队列、降级、校验 LLM 的输出 |
 | 8 | [LLM 切换](docs/第8步_LLM切换.md) | `Protocol`（接口）、HTTP 请求（httpx） | 调用外部 API、模拟（mock） |
 
-每一步做完后跑这些测试，确认全部通过（答案合わせ）：
+每一步做完后跑这些测试，确认全部通过（答案合わせ）。都要在项目根目录、**激活 venv 之后**（提示符前有 `(venv)`）再跑，否则会报 `command not found: pytest`：
 
 | 步 | TODO | 改的文件 | 做完后跑 |
 |---|---|---|---|

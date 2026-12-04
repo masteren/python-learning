@@ -75,11 +75,11 @@ security.install(app)
 # 第1步 起動とルーティング(docs/第1步_启动和路由.md)
 # ------------------------
 # TODO: (1-c) 把 5 个 router 登记到 app 上
-# app.include_router(auth.router)
-# app.include_router(products.router)
-# app.include_router(cart.router)
-# app.include_router(orders.router)
-# app.include_router(admin.router)
+app.include_router(auth.router)
+app.include_router(products.router)
+app.include_router(cart.router)
+app.include_router(orders.router)
+app.include_router(admin.router)
 
 BASE_DIR = os.path.dirname(__file__)
 # 音声キャッシュは設定の AUDIO_DIR から配信する(/static より先に登録 → こちらが優先される)。
@@ -98,20 +98,20 @@ async def hello():
 
 
 # TODO: (1-a) GET /api/meta:返回主播名字、语音署名、LLM 名字(dict 会自动变成 JSON)
-# @app.get("/api/meta", tags=["meta"])
-# async def meta():
-#     """画面表示用の公開情報(音声クレジット・回答生成エンジン)"""
-#     return {
-#         "host_name": settings.host_name,
-#         "tts_credit": tts.credit,
-#         "llm": host.llm.name if host.llm else "ルール応答(デモモード)",
-#     }
+@app.get("/api/meta", tags=["meta"])
+async def meta():
+    """画面表示用の公開情報(音声クレジット・回答生成エンジン)"""
+    return {
+        "host_name": settings.host_name,
+        "tts_credit": tts.credit,
+        "llm": host.llm.name if host.llm else "ルール応答(デモモード)",
+    }
 
 
 # TODO: (1-b) GET /:返回 static/index.html 这个文件(直播页面)
-# @app.get("/", include_in_schema=False)
-# async def index():
-#     return FileResponse(os.path.join(BASE_DIR, "static", "index.html"))
+@app.get("/", include_in_schema=False)
+async def index():
+    return FileResponse(os.path.join(BASE_DIR, "static", "index.html"))
 
 
 @app.get("/stage", include_in_schema=False)
