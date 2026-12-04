@@ -7,7 +7,7 @@ The core of my portfolio app [AI Live Shop](https://github.com/masteren/ai-live-
 ## Getting started
 
 ```bash
-python3.13 -m venv venv && source venv/bin/activate
+python3 -m venv venv && source venv/bin/activate   # Python 3.12+
 pip install -r requirements-dev.txt
 cp .env.example .env        # SQLite; no LLM / VOICEVOX / Docker needed
 uvicorn app.main:app --reload

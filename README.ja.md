@@ -7,7 +7,7 @@
 ## はじめ方
 
 ```bash
-python3.13 -m venv venv && source venv/bin/activate
+python3 -m venv venv && source venv/bin/activate   # Python 3.12 以上
 pip install -r requirements-dev.txt
 cp .env.example .env        # SQLite。LLM / VOICEVOX / Docker は不要
 uvicorn app.main:app --reload
