@@ -1,5 +1,7 @@
 # Python 学习 — 用一个真实的项目一步一步学后端
 
+**中文** | [日本語](README.ja.md) | [English](README.en.md)
+
 这里的教材是一个真实的项目：我的就职作品 [AIライブショップ](https://github.com/masteren/ai-live-shop)（AI 主播在直播里卖东西，后端用 Python + FastAPI 写）。我把其中的核心代码挖空成 TODO，从一个能跑的骨架开始，**一步一步把它写回去**，边写边学 Python 和后端开发。
 
 - **8 步、32 个 TODO**，从易到难：路由 → 数据库 → 登录 → 购物车 → 下单 → 实时通信 → AI → 外部 API
