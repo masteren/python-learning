@@ -12,7 +12,9 @@ async def list_active_products(db: AsyncSession) -> List[Product]:
     # TODO: (2-a) 用 select 查出「正在卖的商品」(is_active 为 True),按 id 排序
     # rows = await db.execute(select(Product).where(Product.is_active.is_(True)).order_by(Product.id))
     # return list(rows.scalars())
-    return []  # ← 占位:做完 TODO 后删掉
+    # select(Product).where(Product.is_active.is_(True)).order_by(Product.id)
+    rows = await db.execute(select(Product).where(Product.is_active.is_(True)).order_by(Product.id))
+    return list(rows.scalars())
 
 
 async def recent_comments(db: AsyncSession, limit: int = 30) -> List[dict]:

@@ -18,7 +18,7 @@ router = APIRouter(prefix="/api/products", tags=["products"])
 async def list_products(db: AsyncSession = Depends(get_db)):
     # TODO: (2-b) 调用 (2-a) 写好的 list_active_products,把结果返回
     # return await list_active_products(db)
-    return []  # ← 占位:做完 TODO 后删掉
+    return await list_active_products(db)
 
 
 @router.get("/{product_id}", response_model=ProductOut)
@@ -28,4 +28,7 @@ async def get_product(product_id: int, db: AsyncSession = Depends(get_db)):
     # if not product or not product.is_active:
     #     raise HTTPException(404, "商品が見つかりません")
     # return product
-    raise HTTPException(501, "TODO: (2-c) まだ実装していません")  # ← 占位:做完 TODO 后删掉
+    product = await db.get(Product, product_id)
+    if not product or not product.is_active:
+        raise HTTPException(404, "no goods")
+    return product
