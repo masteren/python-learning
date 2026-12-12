@@ -6,10 +6,22 @@
 
 ## はじめ方
 
+macOS / Linux：
+
 ```bash
 python3 -m venv venv && source venv/bin/activate   # Python 3.12 以上
 pip install -r requirements-dev.txt
 cp .env.example .env        # SQLite。LLM / VOICEVOX / Docker は不要
+uvicorn app.main:app --reload
+```
+
+Windows（PowerShell）：
+
+```powershell
+python -m venv venv                # Python 3.12 以上
+venv\Scripts\Activate.ps1          # スクリプトの実行が禁止されたら、一度だけ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+pip install -r requirements-dev.txt
+copy .env.example .env
 uvicorn app.main:app --reload
 ```
 

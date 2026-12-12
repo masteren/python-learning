@@ -6,10 +6,22 @@ The core of my portfolio app [AI Live Shop](https://github.com/masteren/ai-live-
 
 ## Getting started
 
+macOS / Linux:
+
 ```bash
 python3 -m venv venv && source venv/bin/activate   # Python 3.12+
 pip install -r requirements-dev.txt
 cp .env.example .env        # SQLite; no LLM / VOICEVOX / Docker needed
+uvicorn app.main:app --reload
+```
+
+Windows (PowerShell):
+
+```powershell
+python -m venv venv                # Python 3.12+
+venv\Scripts\Activate.ps1          # If scripts are blocked, run once: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+pip install -r requirements-dev.txt
+copy .env.example .env
 uvicorn app.main:app --reload
 ```
 
