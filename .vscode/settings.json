@@ -1,5 +1,4 @@
 {
-  "python.defaultInterpreterPath": "${workspaceFolder}/venv/bin/python",
   "python.terminal.activateEnvironment": true,
 
   // 挖空 TODO 之后必然出现的提示:「导入了没用」(F401)、「赋值了没用」(F841)、
