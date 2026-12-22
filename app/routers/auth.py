@@ -58,10 +58,9 @@ def hash_password(password: str, iterations: Optional[int] = None) -> str:
     反復回数をハッシュと一緒に保存する → 将来回数を増やしても、古いハッシュを検証できる"""
     n = iterations or settings.password_iterations  # noqa: F841  (3-a 用到)
     # TODO: (3-a) 生成随机的盐(16 字节),用 PBKDF2 算哈希,拼成「算法$次数$盐$哈希」
-    # salt = secrets.token_bytes(16)
-    # dk = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, n)
-    # return f"pbkdf2_sha256${n}${salt.hex()}${dk.hex()}"
-    raise NotImplementedError("TODO: (3-a)")  # ← 占位:做完 TODO 后删掉
+    salt = secrets.token_bytes(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, n)
+    return f"pbkdf2_sha256${n}${salt.hex()}${dk.hex()}"
 
 
 def _parse_hash(stored: str) -> Tuple[int, bytes, str]:
@@ -73,13 +72,12 @@ def _parse_hash(stored: str) -> Tuple[int, bytes, str]:
 
 def verify_password(password: str, stored: str) -> bool:
     # TODO: (3-b) 用保存的盐和次数重新算一遍,再比较(用 compare_digest,不用 ==)
-    # try:
-    #     n, salt, dk_hex = _parse_hash(stored)
-    #     dk = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, n)
-    #     return secrets.compare_digest(dk.hex(), dk_hex)
-    # except ValueError:
-    #     return False
-    return False  # ← 占位:做完 TODO 后删掉
+    try:
+        n, salt, dk_hex = _parse_hash(stored)
+        dk = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, n)
+        return secrets.compare_digest(dk.hex(), dk_hex)
+    except ValueError:
+        return False
 
 
 def needs_rehash(stored: str) -> bool:
@@ -101,17 +99,16 @@ async def _create_session(db: AsyncSession, user: User) -> Tuple[str, AuthSessio
     # ついでに期限切れのセッションを消す(表が増え続けないように)
     await db.execute(delete(AuthSession).where(AuthSession.expires_at < now))
     # TODO: (3-c) 生成随机令牌 raw;数据库里只存它的哈希;返回 (raw, sess)
-    # raw = secrets.token_urlsafe(32)
-    # sess = AuthSession(
-    #     user_id=user.id,
-    #     token_hash=_hash_token(raw),
-    #     csrf_token=secrets.token_urlsafe(24),
-    #     expires_at=now + timedelta(hours=settings.session_ttl_hours),
-    # )
-    # db.add(sess)
-    # await db.commit()
-    # return raw, sess
-    raise NotImplementedError("TODO: (3-c)")  # ← 占位:做完 TODO 后删掉
+    raw = secrets.token_urlsafe(32)
+    sess = AuthSession(
+        user_id=user.id,
+        token_hash=_hash_token(raw),
+        csrf_token=secrets.token_urlsafe(24),
+        expires_at=now + timedelta(hours=settings.session_ttl_hours),
+    )
+    db.add(sess)
+    await db.commit()
+    return raw, sess
 
 
 async def resolve_session(raw: str, db: Optional[AsyncSession] = None) -> Optional[Tuple[User, AuthSession]]:
@@ -119,13 +116,12 @@ async def resolve_session(raw: str, db: Optional[AsyncSession] = None) -> Option
     if not raw or len(raw) < 32:
         return None
     # TODO: (3-d) users 和 auth_sessions 连表(JOIN),条件:令牌的哈希一致 且 还没过期
-    # stmt = (
-    #     select(User, AuthSession)
-    #     .join(AuthSession, AuthSession.user_id == User.id)
-    #     # 期限切れの判定は SQL の中で行う(SQLite から取り出した時刻にはタイムゾーンがなく、Python で比べると間違えやすい)
-    #     .where(AuthSession.token_hash == _hash_token(raw), AuthSession.expires_at > now_utc())
-    # )
-    return None  # ← 占位:做完 TODO 后删掉
+    stmt = (
+        select(User, AuthSession)
+        .join(AuthSession, AuthSession.user_id == User.id)
+        # 期限切れの判定は SQL の中で行う(SQLite から取り出した時刻にはタイムゾーンがなく、Python で比べると間違えやすい)
+        .where(AuthSession.token_hash == _hash_token(raw), AuthSession.expires_at > now_utc())
+    )
     if db is not None:
         row = (await db.execute(stmt)).first()  # type: ignore[name-defined]  # noqa: F821  (3-d 用到)
     else:
@@ -137,11 +133,10 @@ async def resolve_session(raw: str, db: Optional[AsyncSession] = None) -> Option
 def extract_token(headers, cookies) -> Tuple[str, str]:
     """リクエストからトークンを取り出す:Authorization: Bearer(アプリ)を優先し、なければ Cookie(ブラウザ)。(トークン, 方式) を返す"""
     # TODO: (3-e) 有「Authorization: Bearer xxx」就用它(App),没有就用 Cookie(浏览器)
-    # authz = headers.get("authorization", "")
-    # if authz[:7].lower() == "bearer ":
-    #     return authz[7:].strip(), "bearer"
-    # return cookies.get(COOKIE_NAME, ""), "cookie"
-    return "", "cookie"  # ← 占位:做完 TODO 后删掉
+    authz = headers.get("authorization", "")
+    if authz[:7].lower() == "bearer ":
+        return authz[7:].strip(), "bearer"
+    return cookies.get(COOKIE_NAME, ""), "cookie"
 
 
 def _set_session_cookie(response: Response, raw: str) -> None:
@@ -164,10 +159,10 @@ async def get_current_session(request: Request, db: AsyncSession = Depends(get_d
     user, sess = found
     # TODO: (3-f) 用 Cookie 登录、又是修改数据的请求(POST 等)→ 检查 X-CSRF-Token 头,不对就 403
     # # Cookie で認証していて、データを変更するリクエスト → 正しい CSRF トークンが必要(二重送信方式)
-    # if via == "cookie" and request.method not in SAFE_METHODS:
-    #     sent = request.headers.get(CSRF_HEADER, "")
-    #     if not secrets.compare_digest(sent, sess.csrf_token):
-    #         raise HTTPException(403, "CSRFトークンが正しくありません")
+    if via == "cookie" and request.method not in SAFE_METHODS:
+        sent = request.headers.get(CSRF_HEADER, "")
+        if not secrets.compare_digest(sent, sess.csrf_token):
+            raise HTTPException(403, "CSRFトークンが正しくありません")
     return user, sess
 
 
