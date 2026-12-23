@@ -22,7 +22,8 @@ async def get_cart(user: User = Depends(get_current_user), db: AsyncSession = De
     # TODO: (4-a) 只查「自己的」购物车(user_id 等于当前用户)
     # rows = await db.execute(select(CartItem).where(CartItem.user_id == user.id))
     # return rows.scalars().all()
-    return []  # ← 占位:做完 TODO 后删掉
+    rows = await db.execute(select(CartItem).where(CartItem.user_id == user.id))
+    return rows.scalars().all()
 
 
 @router.post("", response_model=list[CartItemOut])
@@ -51,7 +52,19 @@ async def add_to_cart(body: CartAdd, user: User = Depends(get_current_user), db:
     #         .execution_options(synchronize_session=False)
     #     )
     #     await db.commit()
-
+    db.add(CartItem(user_id=user_id, product_id=body.product_id, quantity=body.quantity))
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        new_qty = case((CartItem.quantity + body.quantity > 99, 99), else_=CartItem.quantity + body.quantity)
+        await db.execute(
+            update(CartItem)
+            .where(CartItem.user_id == user_id, CartItem.product_id == body.product_id)
+            .values(quantity=new_qty)
+            .execution_options(synchronize_session=False)
+        )
+        await db.commit()
     rows = await db.execute(select(CartItem).where(CartItem.user_id == user_id))
     return rows.scalars().all()
 
@@ -61,4 +74,6 @@ async def remove_item(item_id: int, user: User = Depends(get_current_user), db: 
     # TODO: (4-c) 删除这一行。条件里一定要带上 user_id(否则能删掉别人的购物车)
     # await db.execute(delete(CartItem).where(CartItem.id == item_id, CartItem.user_id == user.id))
     # await db.commit()
+    await db.execute(delete(CartItem).where(CartItem.id == item_id, CartItem.user_id == user.id))
+    await db.commit()
     return {"ok": True}
