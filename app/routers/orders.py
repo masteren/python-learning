@@ -70,6 +70,15 @@ async def checkout(body: CheckoutIn, user: User = Depends(get_current_user), db:
     #     if res.rowcount != 1:
     #         await db.rollback()
     #         raise HTTPException(409, "カートの内容が変更されました。もう一度お試しください")
+    for c in cart:
+        res = cast(CursorResult, await db.execute(
+            delete(CartItem)
+            .where(CartItem.id == c.id, CartItem.user_id == user.id, CartItem.quantity == c.quantity)
+            .execution_options(synchronize_session=False)
+        ))
+        if res.rowcount != 1:
+            await db.rollback()
+            raise HTTPException(409, "カートの内容が変更されました。もう一度お試しください")
 
     # TODO: (5-b) 带条件的 UPDATE 扣库存:WHERE stock >= 数量。改到的行数不是 1 → 回滚 → 409
     # # ② 1件ずつ在庫を減らす:Python で計算した値を書き戻すことはしない(同時に来ると更新が失われる=lost update)
@@ -85,6 +94,18 @@ async def checkout(body: CheckoutIn, user: User = Depends(get_current_user), db:
     #         name = p.name           # rollback すると ORM オブジェクトが失効するので、先に取り出してからロールバック
     #         await db.rollback()
     #         raise HTTPException(409, f"「{name}」の在庫が不足しています")
+    for c in cart:
+        p = products[c.product_id]
+        res = cast(CursorResult, await db.execute(
+            update(Product)
+            .where(Product.id == p.id, Product.is_active == True, Product.stock >= c.quantity)  # noqa: E712
+            .values(stock=Product.stock - c.quantity)
+            .execution_options(synchronize_session=False)
+        ))
+        if res.rowcount != 1:
+            name = p.name
+            await db.rollback()
+            raise HTTPException(409, f"「{name}」の在庫が不足しています")
 
     # TODO: (5-c) 做出 Order(含 OrderItem 列表),add → commit → refresh
     # # ③ すべて減らせてから注文を作る(UPDATE の後に置く。先に作ると autoflush 後に order.items が非同期の遅延読み込みを起こす)
@@ -100,22 +121,33 @@ async def checkout(body: CheckoutIn, user: User = Depends(get_current_user), db:
     # db.add(order)
     # await db.commit()
     # await db.refresh(order)
-    raise HTTPException(501, "TODO: (5-c) まだ実装していません")  # ← 占位:做完 TODO 后删掉
+    order = Order(
+        user_id=user.id, nickname=user.username, payment_method=body.payment_method,
+        total=sum(products[c.product_id].price * c.quantity for c in cart),
+        items=[
+            OrderItem(product_id=c.product_id, product_name=products[c.product_id].name,
+                      unit_price=products[c.product_id].price, quantity=c.quantity)
+            for c in cart
+        ],
+    )
+    db.add(order)
+    await db.commit()
+    await db.refresh(order)
 
     # TODO: (5-d) 通知直播间所有人「谁买了什么」+ 最新库存,再让 AI 主播道谢
     # # 減らした後の実際の在庫を配信する(メモリ上の p.stock は減らす前の古い値)
-    # srows = await db.execute(select(Product.id, Product.stock).where(Product.id.in_(ids)))
-    # await manager.broadcast({
-    #     "type": "purchase",
-    #     "nickname": order.nickname,
-    #     "items": [{"name": i.product_name, "quantity": i.quantity} for i in order.items],
-    #     "stocks": {str(pid): stock for pid, stock in srows},
-    # })
-    # # AI ホストのお礼(定型文。LLM は使わない。キューを通して、ほかの返答と重ならないようにする)
-    # names = [i.product_name for i in order.items]
-    # product_label = names[0] if len(names) == 1 else f"{names[0]}」と「{names[1]}" if len(names) == 2 \
-    #     else f"{names[0]}」など{len(names)}点の商品"   # 外側の「」は定型文の側にある
-    # await host.enqueue_thanks(order.nickname, product_label)
+    srows = await db.execute(select(Product.id, Product.stock).where(Product.id.in_(ids)))
+    await manager.broadcast({
+        "type": "purchase",
+        "nickname": order.nickname,
+        "items": [{"name": i.product_name, "quantity": i.quantity} for i in order.items],
+        "stocks": {str(pid): stock for pid, stock in srows},
+    })
+    # AI ホストのお礼(定型文。LLM は使わない。キューを通して、ほかの返答と重ならないようにする)
+    names = [i.product_name for i in order.items]
+    product_label = names[0] if len(names) == 1 else f"{names[0]}」と「{names[1]}" if len(names) == 2 \
+        else f"{names[0]}」など{len(names)}点の商品"   # 外側の「」は定型文の側にある
+    await host.enqueue_thanks(order.nickname, product_label)
     return order  # type: ignore[name-defined]  # noqa: F821  (5-c 用到)
 
 
